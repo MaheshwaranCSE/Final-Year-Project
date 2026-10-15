@@ -26,11 +26,29 @@ public class JwtUtils {
         return Keys.hmacShaKeyFor(keyBytes);
     }
 
+    public String generateJwtTokenWithClaims(String email, java.util.Set<String> roles, java.util.Set<String> permissions, String name, Long permissionVersion) {
+        String primaryRole = (roles != null && !roles.isEmpty()) ? roles.iterator().next() : "SUPER_ADMIN";
+        return Jwts.builder()
+                .subject(email)
+                .claim("role", primaryRole)
+                .claim("roles", roles != null ? new java.util.ArrayList<>(roles) : java.util.Collections.emptyList())
+                .claim("permissions", permissions != null ? new java.util.ArrayList<>(permissions) : java.util.Collections.emptyList())
+                .claim("name", name)
+                .claim("pv", permissionVersion != null ? permissionVersion : 1L)
+                .issuedAt(new Date())
+                .expiration(new Date((new Date()).getTime() + jwtExpirationMs))
+                .signWith(getSigningKey())
+                .compact();
+    }
+
     public String generateJwtToken(String email, String role, String name) {
         return Jwts.builder()
                 .subject(email)
                 .claim("role", role)
+                .claim("roles", java.util.List.of(role))
+                .claim("permissions", java.util.Collections.emptyList())
                 .claim("name", name)
+                .claim("pv", 1L)
                 .issuedAt(new Date())
                 .expiration(new Date((new Date()).getTime() + jwtExpirationMs))
                 .signWith(getSigningKey())
@@ -39,6 +57,39 @@ public class JwtUtils {
 
     public String getUserNameFromJwtToken(String token) {
         return extractClaim(token, Claims::getSubject);
+    }
+
+    public Long getPermissionVersionFromJwtToken(String token) {
+        Claims claims = extractAllClaims(token);
+        Object pv = claims.get("pv");
+        if (pv instanceof Number) {
+            return ((Number) pv).longValue();
+        }
+        return null;
+    }
+
+    @SuppressWarnings("unchecked")
+    public java.util.List<String> getRolesFromJwtToken(String token) {
+        Claims claims = extractAllClaims(token);
+        Object roles = claims.get("roles");
+        if (roles instanceof java.util.List) {
+            return (java.util.List<String>) roles;
+        }
+        String singleRole = (String) claims.get("role");
+        if (singleRole != null) {
+            return java.util.List.of(singleRole);
+        }
+        return java.util.Collections.emptyList();
+    }
+
+    @SuppressWarnings("unchecked")
+    public java.util.List<String> getPermissionsFromJwtToken(String token) {
+        Claims claims = extractAllClaims(token);
+        Object perms = claims.get("permissions");
+        if (perms instanceof java.util.List) {
+            return (java.util.List<String>) perms;
+        }
+        return java.util.Collections.emptyList();
     }
 
     public boolean validateJwtToken(String authToken) {

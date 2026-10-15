@@ -5,6 +5,7 @@ import com.blockvault.repository.CameraIncidentRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import software.amazon.awssdk.services.sns.SnsClient;
@@ -38,6 +39,7 @@ public class IncidentController {
     private String snsTopicArn;
 
     @GetMapping
+    @PreAuthorize("hasAuthority('incident:acknowledge') or hasAuthority('camera:view')")
     public ResponseEntity<List<CameraIncidentEntity>> getIncidents(
             @RequestParam(required = false) String cameraId,
             @RequestParam(required = false) String status) {
@@ -60,6 +62,7 @@ public class IncidentController {
     }
 
     @PostMapping("/{incidentId}/resolve")
+    @PreAuthorize("hasAuthority('incident:acknowledge')")
     public ResponseEntity<?> resolveIncident(
             @PathVariable String incidentId,
             @RequestBody(required = false) Map<String, String> body,
@@ -84,6 +87,7 @@ public class IncidentController {
     }
 
     @GetMapping("/alerts/status")
+    @PreAuthorize("hasAuthority('camera:view') or hasAuthority('alerts:configure')")
     public ResponseEntity<?> getAlertPipelineStatus() {
         boolean sqsOk = sqsClient != null && sqsQueueUrl != null && !sqsQueueUrl.trim().isEmpty();
         boolean snsOk = snsClient != null && snsTopicArn != null && !snsTopicArn.trim().isEmpty();

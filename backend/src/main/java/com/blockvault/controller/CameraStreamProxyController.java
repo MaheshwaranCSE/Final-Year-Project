@@ -10,6 +10,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
@@ -44,6 +45,7 @@ public class CameraStreamProxyController {
      * Issues short-lived signed preview token for an authenticated user.
      */
     @GetMapping("/{cameraId}/token")
+    @PreAuthorize("hasAuthority('camera:view')")
     public ResponseEntity<?> getStreamToken(@PathVariable String cameraId, Authentication authentication) {
         String username = authentication != null ? authentication.getName() : "anonymous";
         String token = streamTokenService.generateStreamToken(cameraId, username);

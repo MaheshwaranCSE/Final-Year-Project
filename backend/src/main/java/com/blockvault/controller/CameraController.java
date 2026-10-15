@@ -16,6 +16,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
@@ -49,6 +50,7 @@ public class CameraController {
     private SsrfValidator ssrfValidator;
 
     @GetMapping
+    @PreAuthorize("hasAuthority('camera:view')")
     public ResponseEntity<List<CameraResponse>> getAllCameras() {
         List<CameraSourceEntity> cameras = cameraRepo.findAll();
         List<CameraResponse> responses = cameras.stream()
@@ -58,6 +60,7 @@ public class CameraController {
     }
 
     @GetMapping("/{cameraId}")
+    @PreAuthorize("hasAuthority('camera:view')")
     public ResponseEntity<CameraResponse> getCamera(@PathVariable String cameraId) {
         return cameraRepo.findByCameraId(cameraId)
                 .map(this::toResponse)
@@ -66,6 +69,7 @@ public class CameraController {
     }
 
     @PostMapping
+    @PreAuthorize("hasAuthority('camera:configure')")
     public ResponseEntity<?> registerCamera(
             @RequestBody CameraRegisterRequest request,
             Authentication authentication) {
@@ -147,6 +151,7 @@ public class CameraController {
     }
 
     @PutMapping("/{cameraId}")
+    @PreAuthorize("hasAuthority('camera:configure')")
     public ResponseEntity<?> updateCamera(
             @PathVariable String cameraId,
             @RequestBody CameraUpdateRequest request) {
@@ -170,6 +175,7 @@ public class CameraController {
     }
 
     @PostMapping("/{cameraId}/toggle")
+    @PreAuthorize("hasAuthority('camera:configure')")
     public ResponseEntity<?> toggleCamera(@PathVariable String cameraId) {
         Optional<CameraSourceEntity> opt = cameraRepo.findByCameraId(cameraId);
         if (opt.isEmpty()) {
@@ -198,6 +204,7 @@ public class CameraController {
     }
 
     @PostMapping("/{cameraId}/record/start")
+    @PreAuthorize("hasAuthority('camera:record')")
     public ResponseEntity<?> startRecording(
             @PathVariable String cameraId,
             @RequestBody(required = false) StartRecordingRequest request) {
@@ -224,6 +231,7 @@ public class CameraController {
     }
 
     @PostMapping("/{cameraId}/record/stop")
+    @PreAuthorize("hasAuthority('camera:record')")
     public ResponseEntity<?> stopRecording(@PathVariable String cameraId) {
         Optional<CameraSourceEntity> opt = cameraRepo.findByCameraId(cameraId);
         if (opt.isEmpty()) {
@@ -238,6 +246,7 @@ public class CameraController {
     }
 
     @PostMapping("/{cameraId}/consent/revoke")
+    @PreAuthorize("hasAuthority('camera:configure')")
     public ResponseEntity<?> revokeConsent(
             @PathVariable String cameraId,
             @RequestBody(required = false) RevokeConsentRequest request,
@@ -266,6 +275,7 @@ public class CameraController {
     }
 
     @PostMapping("/probe")
+    @PreAuthorize("hasAuthority('camera:configure')")
     public ResponseEntity<CameraProbeResponse> probeCamera(@RequestBody CameraProbeRequest request) {
         CameraProbeResponse response = new CameraProbeResponse();
         Map<String, Boolean> endpoints = new HashMap<>();
@@ -321,6 +331,7 @@ public class CameraController {
     }
 
     @GetMapping("/{cameraId}/segments")
+    @PreAuthorize("hasAuthority('camera:view')")
     public ResponseEntity<List<EvidenceSegmentEntity>> getSegments(@PathVariable String cameraId) {
         List<EvidenceSegmentEntity> segments = segmentRepo.findByCameraIdOrderByStartTimeUtcDesc(cameraId);
         return ResponseEntity.ok(segments);
