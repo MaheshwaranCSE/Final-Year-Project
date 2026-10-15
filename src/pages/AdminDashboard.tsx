@@ -54,7 +54,7 @@ export default function AdminDashboard() {
       cLikes += (e.courtLikeCount || 0);
       if (e.publicNews) published++;
       else pending++;
-      map[e.id] = hasOfficiallyLiked(user?.id || '', e.id);
+      map[e.id] = hasOfficiallyLiked(user?.id ? String(user.id) : '', e.id);
     });
 
     setLikedMap(map);
@@ -71,7 +71,7 @@ export default function AdminDashboard() {
   };
 
   const handleOfficialLike = (evidenceId: string) => {
-    const result = recordOfficialLike(evidenceId, user?.id || '', 'admin');
+    const result = recordOfficialLike(evidenceId, user?.id ? String(user.id) : '', 'admin');
     if (result) {
       setSnackbar({ open: true, message: `Evidence ${evidenceId} officially promoted. Now eligible for public news.`, severity: 'success' });
       fetchData();
@@ -81,7 +81,7 @@ export default function AdminDashboard() {
   };
 
   const handleRemoveFromNews = (evidenceId: string) => {
-    removeFromNews(evidenceId, user?.id || '');
+    removeFromNews(evidenceId, user?.id ? String(user.id) : '');
     setSnackbar({ open: true, message: `Evidence ${evidenceId} removed from public news.`, severity: 'warning' });
     fetchData();
   };

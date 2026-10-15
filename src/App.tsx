@@ -4,6 +4,7 @@ import Box from '@mui/material/Box';
 import CircularProgress from '@mui/material/CircularProgress';
 import { AuthProvider } from './contexts/AuthContext';
 import { AppLayout } from './components/layout/AppLayout';
+import ProtectedRoute from './components/ProtectedRoute';
 
 // Forensic Suite Pages
 const Dashboard = lazy(() => import('./pages/Dashboard'));
@@ -21,10 +22,15 @@ const ReportsPage = lazy(() => import('./pages/ReportsPage'));
 const UsersPage = lazy(() => import('./pages/UsersPage'));
 const SettingsPage = lazy(() => import('./pages/SettingsPage'));
 
-// Public & Legacy Pages
+// Auth & Security Pages
+const Login = lazy(() => import('./pages/Login'));
+const PasswordChangePage = lazy(() => import('./pages/PasswordChangePage'));
+const Unauthorized403Page = lazy(() => import('./pages/Unauthorized403Page'));
+const NotFound404Page = lazy(() => import('./pages/NotFound404Page'));
+
+// Public & Information Pages
 const PublicPortal = lazy(() => import('./pages/PublicPortal'));
 const LandingPage = lazy(() => import('./pages/LandingPage'));
-const Login = lazy(() => import('./pages/Login'));
 const SearchPage = lazy(() => import('./pages/SearchPage'));
 
 function LoadingFallback() {
@@ -35,10 +41,10 @@ function LoadingFallback() {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        bgcolor: '#0A0E1A',
+        bgcolor: '#060911',
       }}
     >
-      <CircularProgress sx={{ color: '#3B82F6' }} />
+      <CircularProgress sx={{ color: '#06B6D4' }} />
     </Box>
   );
 }
@@ -48,45 +54,61 @@ export default function App() {
     <AuthProvider>
       <Suspense fallback={<LoadingFallback />}>
         <Routes>
-          {/* Public Portal & Architecture Showcase */}
+          {/* Public Routes */}
           <Route path="/portal" element={<PublicPortal />} />
           <Route path="/about" element={<LandingPage />} />
           <Route path="/login" element={<Login />} />
-          <Route path="/search" element={<SearchPage />} />
+          <Route path="/403" element={<Unauthorized403Page />} />
+          <Route path="/404" element={<NotFound404Page />} />
 
-          {/* Main BlockVault Forensic Platform with Global Layout */}
-          <Route element={<AppLayout />}>
-            <Route path="/" element={<Navigate to="/dashboard" replace />} />
-            <Route path="/dashboard" element={<Dashboard />} />
-            <Route path="/cases" element={<CasesPage />} />
-            <Route path="/cases/:id" element={<CaseDetailPage />} />
-            <Route path="/evidence" element={<EvidencePage />} />
-            <Route path="/evidence/:id" element={<EvidenceDetailPage />} />
-            <Route path="/custody" element={<ChainOfCustodyPage />} />
-            <Route path="/blockchain" element={<BlockchainPage />} />
-            <Route path="/ai-analysis" element={<AIAnalysisPage />} />
-            <Route path="/signal-lab" element={<Navigate to="/ai-analysis" replace />} />
-            <Route path="/signal-laboratory" element={<Navigate to="/ai-analysis" replace />} />
-            <Route path="/signals" element={<Navigate to="/ai-analysis" replace />} />
-            <Route path="/integrity" element={<IntegrityMonitorPage />} />
-            <Route path="/cameras" element={<CameraMonitorPage />} />
-            <Route path="/audit" element={<AuditLogsPage />} />
-            <Route path="/reports" element={<ReportsPage />} />
-            <Route path="/users" element={<UsersPage />} />
-            <Route path="/settings" element={<SettingsPage />} />
+          {/* Forced Password Change Route (Authenticated only) */}
+          <Route
+            path="/change-password"
+            element={
+              <ProtectedRoute>
+                <PasswordChangePage />
+              </ProtectedRoute>
+            }
+          />
 
-            {/* Backwards-compatible Role Dashboard redirects */}
-            <Route path="/admin/dashboard" element={<Navigate to="/dashboard" replace />} />
-            <Route path="/admin-dashboard" element={<Navigate to="/dashboard" replace />} />
-            <Route path="/police/dashboard" element={<Navigate to="/dashboard" replace />} />
-            <Route path="/investigator-dashboard" element={<Navigate to="/dashboard" replace />} />
-            <Route path="/doctor/dashboard" element={<Navigate to="/dashboard" replace />} />
-            <Route path="/court/dashboard" element={<Navigate to="/dashboard" replace />} />
-            <Route path="/user/dashboard" element={<Navigate to="/dashboard" replace />} />
+          {/* Protected Forensic Platform Routes with Global AppLayout */}
+          <Route element={<ProtectedRoute />}>
+            <Route element={<AppLayout />}>
+              <Route path="/" element={<Navigate to="/dashboard" replace />} />
+              <Route path="/dashboard" element={<Dashboard />} />
+              <Route path="/search" element={<SearchPage />} />
+
+              {/* Granular Permission-Guarded Routes */}
+              <Route path="/cases" element={<ProtectedRoute requiredPermission="evidence:read"><CasesPage /></ProtectedRoute>} />
+              <Route path="/cases/:id" element={<ProtectedRoute requiredPermission="evidence:read"><CaseDetailPage /></ProtectedRoute>} />
+              <Route path="/evidence" element={<ProtectedRoute requiredPermission="evidence:read"><EvidencePage /></ProtectedRoute>} />
+              <Route path="/evidence/:id" element={<ProtectedRoute requiredPermission="evidence:read"><EvidenceDetailPage /></ProtectedRoute>} />
+              <Route path="/custody" element={<ProtectedRoute requiredPermission="custody:view"><ChainOfCustodyPage /></ProtectedRoute>} />
+              <Route path="/blockchain" element={<ProtectedRoute requiredPermission="ledger:view"><BlockchainPage /></ProtectedRoute>} />
+              <Route path="/ai-analysis" element={<ProtectedRoute requiredPermission="ai:analyze"><AIAnalysisPage /></ProtectedRoute>} />
+              <Route path="/signal-lab" element={<Navigate to="/ai-analysis" replace />} />
+              <Route path="/signal-laboratory" element={<Navigate to="/ai-analysis" replace />} />
+              <Route path="/signals" element={<Navigate to="/ai-analysis" replace />} />
+              <Route path="/integrity" element={<ProtectedRoute requiredPermission="integrity:run"><IntegrityMonitorPage /></ProtectedRoute>} />
+              <Route path="/cameras" element={<ProtectedRoute requiredPermission="camera:view"><CameraMonitorPage /></ProtectedRoute>} />
+              <Route path="/audit" element={<ProtectedRoute requiredPermission="audit:read"><AuditLogsPage /></ProtectedRoute>} />
+              <Route path="/reports" element={<ProtectedRoute requiredPermission="dossier:export"><ReportsPage /></ProtectedRoute>} />
+              <Route path="/users" element={<ProtectedRoute requiredPermission="iam:users:read"><UsersPage /></ProtectedRoute>} />
+              <Route path="/settings" element={<ProtectedRoute requiredPermission="system:settings"><SettingsPage /></ProtectedRoute>} />
+
+              {/* Backward-compatible Role Dashboard redirects */}
+              <Route path="/admin/dashboard" element={<Navigate to="/dashboard" replace />} />
+              <Route path="/admin-dashboard" element={<Navigate to="/dashboard" replace />} />
+              <Route path="/police/dashboard" element={<Navigate to="/dashboard" replace />} />
+              <Route path="/investigator-dashboard" element={<Navigate to="/dashboard" replace />} />
+              <Route path="/doctor/dashboard" element={<Navigate to="/dashboard" replace />} />
+              <Route path="/court/dashboard" element={<Navigate to="/dashboard" replace />} />
+              <Route path="/user/dashboard" element={<Navigate to="/dashboard" replace />} />
+            </Route>
           </Route>
 
-          {/* Fallback to Dashboard */}
-          <Route path="*" element={<Navigate to="/dashboard" replace />} />
+          {/* Catch-all 404 Route */}
+          <Route path="*" element={<NotFound404Page />} />
         </Routes>
       </Suspense>
     </AuthProvider>

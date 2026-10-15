@@ -4,23 +4,22 @@ import {
   Search,
   CheckCircle2,
   AlertTriangle,
-  Blocks,
   ChevronDown,
-  UserCheck,
   Shield,
   Video,
+  LogOut,
+  KeyRound,
 } from 'lucide-react';
 import {
   Menu,
   MenuItem,
-  Avatar,
   Divider,
 } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
 import { useForensicStore } from '../../stores/useForensicStore';
+import { useAuth } from '../../contexts/AuthContext';
 import { NotificationCenter } from './NotificationCenter';
 import { GlobalSearchModal } from './GlobalSearchModal';
-import { User, UserRole } from '../../types';
 
 interface HeaderProps {
   onToggleSidebar: () => void;
@@ -28,7 +27,8 @@ interface HeaderProps {
 
 export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
   const navigate = useNavigate();
-  const { currentUser, users, switchUser, blocks, evidence } = useForensicStore();
+  const { blocks, evidence } = useForensicStore();
+  const { user, signOut } = useAuth();
   const [searchOpen, setSearchOpen] = useState(false);
   const [userMenuAnchor, setUserMenuAnchor] = useState<null | HTMLElement>(null);
 
@@ -43,27 +43,14 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
     setUserMenuAnchor(null);
   };
 
-  const handleSelectUser = (user: User) => {
-    switchUser(user.id);
+  const handleSignOut = async () => {
     handleCloseUserMenu();
+    await signOut();
+    navigate('/login');
   };
 
-  const getRoleBadgeStyle = (role: UserRole) => {
-    switch (role) {
-      case 'SUPER_ADMIN':
-        return { bg: 'bg-rose-500/10', text: 'text-rose-400', border: 'border-rose-500/25' };
-      case 'ADMIN':
-        return { bg: 'bg-amber-500/10', text: 'text-amber-400', border: 'border-amber-500/25' };
-      case 'INVESTIGATOR':
-        return { bg: 'bg-cyan-500/10', text: 'text-cyan-400', border: 'border-cyan-500/25' };
-      case 'REVIEWER':
-      default:
-        return { bg: 'bg-emerald-500/10', text: 'text-emerald-400', border: 'border-emerald-500/25' };
-    }
-  };
-
-  const roleStyle = getRoleBadgeStyle(currentUser.role);
-  const displayOperatorName = currentUser.name || 'Forensic Examiner';
+  const displayOperatorName = user?.name || user?.email || 'Authenticated Operator';
+  const displayRole = user?.roles?.join(', ') || user?.role || 'OPERATOR';
 
   return (
     <>
@@ -146,7 +133,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
           {/* Notifications Center */}
           <NotificationCenter />
 
-          {/* User / Operator Dropdown */}
+          {/* User / Operator Button */}
           <button
             type="button"
             onClick={handleOpenUserMenu}
@@ -159,8 +146,8 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
               <div className="text-xs font-medium text-white truncate leading-tight">
                 {displayOperatorName}
               </div>
-              <div className="text-[10px] text-slate-400 truncate">
-                {currentUser.badgeNumber || currentUser.role}
+              <div className="text-[10px] text-cyan-400 truncate font-mono uppercase">
+                {displayRole}
               </div>
             </div>
             <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
@@ -185,59 +172,58 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
               },
             }}
           >
-            <div className="px-3 py-2">
-              <div className="text-[10px] font-semibold text-slate-400 tracking-wider uppercase">
+            <div className="px-3 py-2.5">
+              <div className="flex items-center gap-1.5 text-[10px] font-semibold text-cyan-400 tracking-wider uppercase">
+                <Shield className="w-3 h-3" />
                 AUTHENTICATED OPERATOR
               </div>
-              <div className="text-sm font-semibold text-white mt-0.5 truncate">
+              <div className="text-sm font-semibold text-white mt-1 truncate">
                 {displayOperatorName}
               </div>
-              <div className="text-xs text-slate-400 truncate">
-                {currentUser.department || 'Digital Forensics Unit'} · {currentUser.badgeNumber || 'OPERATOR'}
+              <div className="text-xs text-slate-400 truncate mt-0.5">
+                {user?.email}
+              </div>
+              <div className="mt-2 inline-flex items-center px-2 py-0.5 rounded text-[10px] font-mono uppercase bg-cyan-500/10 text-cyan-300 border border-cyan-500/30">
+                {displayRole}
               </div>
             </div>
 
             <Divider sx={{ borderColor: 'rgba(255,255,255,0.06)', my: 0.5 }} />
 
-            <div className="px-3 py-1">
-              <div className="text-[10px] font-semibold text-cyan-400 tracking-wider uppercase">
-                SWITCH OPERATOR ({users.length})
+            <MenuItem
+              onClick={() => {
+                handleCloseUserMenu();
+                navigate('/change-password');
+              }}
+              sx={{
+                borderRadius: 1.5,
+                mx: 0.5,
+                my: 0.2,
+                py: 0.8,
+                '&:hover': { bgcolor: 'rgba(255,255,255,0.08)' },
+              }}
+            >
+              <div className="flex items-center gap-2 text-xs text-slate-300 font-mono">
+                <KeyRound className="w-3.5 h-3.5 text-slate-400" />
+                <span>Change Password</span>
               </div>
-            </div>
+            </MenuItem>
 
-            {users.map((u) => {
-              const isSelected = u.id === currentUser.id;
-              const uStyle = getRoleBadgeStyle(u.role);
-
-              return (
-                <MenuItem
-                  key={u.id}
-                  onClick={() => handleSelectUser(u)}
-                  sx={{
-                    borderRadius: 1.5,
-                    mx: 0.5,
-                    my: 0.2,
-                    py: 0.8,
-                    bgcolor: isSelected ? 'rgba(255,255,255,0.06)' : 'transparent',
-                    '&:hover': { bgcolor: 'rgba(255,255,255,0.08)' },
-                  }}
-                >
-                  <div className="w-full flex items-center justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="text-xs font-medium text-white truncate">
-                        {u.name}
-                      </div>
-                      <div className="text-[10px] text-slate-400 truncate">
-                        {u.badgeNumber ? `${u.badgeNumber} · ` : ''}{u.role}
-                      </div>
-                    </div>
-                    {isSelected && (
-                      <UserCheck className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
-                    )}
-                  </div>
-                </MenuItem>
-              );
-            })}
+            <MenuItem
+              onClick={handleSignOut}
+              sx={{
+                borderRadius: 1.5,
+                mx: 0.5,
+                my: 0.2,
+                py: 0.8,
+                '&:hover': { bgcolor: 'rgba(244,63,94,0.1)' },
+              }}
+            >
+              <div className="flex items-center gap-2 text-xs text-rose-400 font-mono font-medium">
+                <LogOut className="w-3.5 h-3.5 text-rose-400" />
+                <span>Sign Out of Session</span>
+              </div>
+            </MenuItem>
           </Menu>
         </div>
       </header>

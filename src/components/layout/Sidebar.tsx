@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useForensicStore } from '../../stores/useForensicStore';
+import { useAuth } from '../../contexts/AuthContext';
 
 interface SidebarProps {
   open: boolean;
@@ -29,6 +30,7 @@ interface NavItem {
   label: string;
   path: string;
   icon: LucideIcon;
+  permission?: string;
   count?: number;
   badge?: string;
   alert?: string;
@@ -42,6 +44,7 @@ interface NavSection {
 export const Sidebar: React.FC<SidebarProps> = ({ open, onClose }) => {
   const location = useLocation();
   const navigate = useNavigate();
+  const { hasPermission } = useAuth();
 
   const { cases, evidence, blocks } = useForensicStore();
   const blockHeight = blocks.length > 0 ? blocks[blocks.length - 1].blockHeight : 0;
@@ -52,40 +55,48 @@ export const Sidebar: React.FC<SidebarProps> = ({ open, onClose }) => {
       title: 'MAIN',
       items: [
         { label: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
-        { label: 'Cases', path: '/cases', icon: FolderOpen, count: cases.length },
-        { label: 'Evidence Vault', path: '/evidence', icon: ShieldCheck, count: evidence.length },
+        { label: 'Cases', path: '/cases', icon: FolderOpen, count: cases.length, permission: 'evidence:read' },
+        { label: 'Evidence Vault', path: '/evidence', icon: ShieldCheck, count: evidence.length, permission: 'evidence:read' },
       ],
     },
     {
       title: 'FORENSICS',
       items: [
-        { label: 'Chain of Custody', path: '/custody', icon: Link2 },
-        { label: 'Blockchain Explorer', path: '/blockchain', icon: Blocks, badge: `#${blockHeight}` },
-        { label: 'Forensic Signal Lab', path: '/ai-analysis', icon: ScanEye },
+        { label: 'Chain of Custody', path: '/custody', icon: Link2, permission: 'custody:view' },
+        { label: 'Blockchain Explorer', path: '/blockchain', icon: Blocks, badge: `#${blockHeight}`, permission: 'ledger:view' },
+        { label: 'Forensic Signal Lab', path: '/ai-analysis', icon: ScanEye, permission: 'ai:analyze' },
         {
           label: 'Integrity Monitor',
           path: '/integrity',
           icon: AlertTriangle,
+          permission: 'integrity:run',
           alert: tamperedCount > 0 ? `${tamperedCount}` : undefined,
         },
-        { label: 'Camera Monitor', path: '/cameras', icon: Video, badge: 'LIVE' },
+        { label: 'Camera Monitor', path: '/cameras', icon: Video, badge: 'LIVE', permission: 'camera:view' },
       ],
     },
     {
       title: 'MANAGEMENT',
       items: [
-        { label: 'Audit Logs', path: '/audit', icon: FileText },
-        { label: 'Forensic Reports', path: '/reports', icon: FileCheck },
+        { label: 'Audit Logs', path: '/audit', icon: FileText, permission: 'audit:read' },
+        { label: 'Forensic Reports', path: '/reports', icon: FileCheck, permission: 'dossier:export' },
       ],
     },
     {
       title: 'ADMINISTRATION',
       items: [
-        { label: 'Users & Roles', path: '/users', icon: Users },
-        { label: 'Platform Settings', path: '/settings', icon: Settings },
+        { label: 'Users & Roles', path: '/users', icon: Users, permission: 'iam:users:read' },
+        { label: 'Platform Settings', path: '/settings', icon: Settings, permission: 'system:settings' },
       ],
     },
   ];
+
+  const visibleSections = navSections
+    .map((sec) => ({
+      ...sec,
+      items: sec.items.filter((item) => !item.permission || hasPermission(item.permission)),
+    }))
+    .filter((sec) => sec.items.length > 0);
 
   const handleNav = (path: string) => {
     navigate(path);

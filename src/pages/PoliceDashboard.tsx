@@ -32,7 +32,7 @@ export default function PoliceDashboard() {
     // Build liked map
     const map: Record<string, boolean> = {};
     allEvidence.forEach((e: any) => {
-      map[e.id] = hasOfficiallyLiked(user?.id || '', e.id);
+      map[e.id] = hasOfficiallyLiked(user?.id ? String(user.id) : '', e.id);
     });
     setLikedMap(map);
   };
@@ -42,7 +42,7 @@ export default function PoliceDashboard() {
     const updated = allEvidence.map((e: any) => 
       e.id === caseObj.id ? { 
         ...e, 
-        assignedPoliceId: user?.id, 
+        assignedPoliceId: user?.id ? String(user.id) : '', 
         assignedPoliceName: user?.name || 'Officer',
         status: 'Investigation'
       } : e
@@ -54,7 +54,7 @@ export default function PoliceDashboard() {
       id: Date.now().toString(),
       action: 'Case Accepted',
       actorRole: 'Police',
-      actorId: user?.id,
+      actorId: user?.id ? String(user.id) : '',
       entityId: caseObj.id,
       timestamp: new Date().toISOString()
     }]);
@@ -63,7 +63,7 @@ export default function PoliceDashboard() {
   };
 
   const handleOfficialLike = (evidenceId: string) => {
-    const result = recordOfficialLike(evidenceId, user?.id || '', 'police');
+    const result = recordOfficialLike(evidenceId, user?.id ? String(user.id) : '', 'police');
     if (result) {
       setSnackbar({ open: true, message: `Evidence ${evidenceId} officially marked as important. It is now eligible for public news.`, severity: 'success' });
       fetchCases();

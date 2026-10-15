@@ -1,67 +1,52 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Box,
   Alert,
   Button,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  TextField,
-  MenuItem,
-  Typography,
-  Stack,
 } from '@mui/material';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { Header } from './Header';
 import { useForensicStore } from '../../stores/useForensicStore';
-import { AlertOctagon, ArrowRight, Shield, UserCheck } from 'lucide-react';
+import { useAuth } from '../../contexts/AuthContext';
+import { AlertOctagon, ArrowRight } from 'lucide-react';
 import { UserRole } from '../../types';
 
 export const AppLayout: React.FC = () => {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const {
-    evidence,
-    isOperatorConfigured,
-    registerUser,
-    initializeLedger,
-  } = useForensicStore();
+  const { evidence, registerUser, initializeLedger, users, currentUser, switchUser } = useForensicStore();
+  const { user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-
-  // Operator Credential Provisioning state (user-provided only, zero defaults)
-  const [opName, setOpName] = useState('');
-  const [opEmail, setOpEmail] = useState('');
-  const [opBadge, setOpBadge] = useState('');
-  const [opDepartment, setOpDepartment] = useState('');
-  const [opRole, setOpRole] = useState<UserRole>('INVESTIGATOR');
-  const [opError, setOpError] = useState('');
 
   useEffect(() => {
     initializeLedger();
   }, [initializeLedger]);
 
+  // Synchronize authenticated backend user into forensic store for case binding
+  useEffect(() => {
+    if (user) {
+      const existing = users.find((u) => u.email.toLowerCase() === user.email.toLowerCase());
+      if (existing) {
+        if (currentUser.id !== existing.id) {
+          switchUser(existing.id);
+        }
+      } else {
+        registerUser(
+          {
+            name: user.name || user.email,
+            email: user.email,
+            badgeNumber: user.badgeNumber || 'BV-OP',
+            department: user.department || 'Digital Forensics Unit',
+            role: (user.roles?.[0] as UserRole) || (user.role as UserRole) || 'INVESTIGATOR',
+          },
+          true
+        );
+      }
+    }
+  }, [user, users, currentUser, registerUser, switchUser]);
+
   const handleDrawerToggle = () => {
     setMobileOpen(!mobileOpen);
-  };
-
-  const handleProvisionOperator = () => {
-    if (!opName.trim() || !opEmail.trim() || !opBadge.trim() || !opDepartment.trim()) {
-      setOpError('All operator credential fields are required to initialize an authenticated forensic session.');
-      return;
-    }
-    setOpError('');
-    registerUser(
-      {
-        name: opName.trim(),
-        email: opEmail.trim(),
-        badgeNumber: opBadge.trim(),
-        department: opDepartment.trim(),
-        role: opRole,
-      },
-      true
-    );
   };
 
   const tamperedCount = evidence.filter((e) => e.integrityStatus === 'TAMPERED').length;
@@ -114,218 +99,6 @@ export const AppLayout: React.FC = () => {
           <Outlet />
         </main>
       </div>
-
-      {/* Initial Operator Credential Provisioning Modal (Required when no operator exists) */}
-      <Dialog
-        open={!isOperatorConfigured}
-        maxWidth="sm"
-        fullWidth
-        disableEscapeKeyDown
-        PaperProps={{
-          sx: {
-            bgcolor: '#0C101D',
-            border: '1px solid rgba(255, 255, 255, 0.08)',
-            borderRadius: 3,
-            boxShadow: '0 24px 64px rgba(0, 0, 0, 0.85), inset 0 1px 0 0 rgba(255, 255, 255, 0.05)',
-            color: '#F8FAFC',
-          },
-        }}
-      >
-        <DialogTitle
-          sx={{
-            borderBottom: '1px solid rgba(255, 255, 255, 0.06)',
-            pb: 2.2,
-            pt: 2.5,
-            px: 3,
-          }}
-        >
-          <Stack direction="row" spacing={1.75} alignItems="center">
-            <Box
-              sx={{
-                width: 42,
-                height: 42,
-                borderRadius: 2,
-                bgcolor: 'rgba(6, 182, 212, 0.12)',
-                border: '1px solid rgba(6, 182, 212, 0.3)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                shrink: 0,
-              }}
-            >
-              <Shield size={20} color="#06B6D4" strokeWidth={2.2} />
-            </Box>
-            <Box>
-              <Typography variant="h6" sx={{ fontWeight: 700, letterSpacing: '-0.02em', lineHeight: 1.2, color: '#FFFFFF', fontSize: '1.05rem' }}>
-                Operator Credential Provisioning
-              </Typography>
-              <Typography variant="body2" sx={{ color: '#94A3B8', fontSize: '0.78rem' }}>
-                Initialize authenticated examiner identity for this session
-              </Typography>
-            </Box>
-          </Stack>
-        </DialogTitle>
-
-        <DialogContent sx={{ pt: '24px !important', px: 3 }}>
-          <Typography variant="body2" sx={{ color: '#94A3B8', mb: 2.5, lineHeight: 1.6, fontSize: '0.82rem' }}>
-            Enter your investigator credentials to initialize the forensic workspace. Your identity, badge number, and department will be cryptographically bound to all case records, SHA-256 evidence intakes, chain-of-custody transfers, and Proof-of-Authority blockchain blocks.
-          </Typography>
-
-          {opError && (
-            <Alert severity="error" sx={{ mb: 2.5, bgcolor: 'rgba(239, 68, 68, 0.12)', color: '#FCA5A5', border: '1px solid rgba(239, 68, 68, 0.3)', borderRadius: 2 }}>
-              {opError}
-            </Alert>
-          )}
-
-          <Stack spacing={2.2}>
-            <TextField
-              label="Full Legal Name & Rank / Title"
-              placeholder="Enter your full name"
-              fullWidth
-              required
-              size="small"
-              value={opName}
-              onChange={(e) => setOpName(e.target.value)}
-              sx={{
-                '& .MuiOutlinedInput-root': {
-                  bgcolor: '#060911',
-                  borderRadius: 2,
-                  '& fieldset': { borderColor: 'rgba(255, 255, 255, 0.08)' },
-                  '&:hover fieldset': { borderColor: 'rgba(6, 182, 212, 0.4)' },
-                  '&.Mui-focused fieldset': { borderColor: '#06B6D4' },
-                },
-                '& .MuiInputLabel-root': { color: '#94A3B8' },
-                '& .MuiInputBase-input': { color: '#FFFFFF', fontSize: '0.85rem' }
-              }}
-            />
-
-            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-              <TextField
-                label="Badge / Credential Number"
-                placeholder="Enter badge or credential ID"
-                fullWidth
-                required
-                size="small"
-                value={opBadge}
-                onChange={(e) => setOpBadge(e.target.value)}
-                sx={{
-                  '& .MuiOutlinedInput-root': {
-                    bgcolor: '#060911',
-                    borderRadius: 2,
-                    '& fieldset': { borderColor: 'rgba(255, 255, 255, 0.08)' },
-                    '&:hover fieldset': { borderColor: 'rgba(6, 182, 212, 0.4)' },
-                    '&.Mui-focused fieldset': { borderColor: '#06B6D4' },
-                  },
-                  '& .MuiInputLabel-root': { color: '#94A3B8' },
-                  '& .MuiInputBase-input': { color: '#FFFFFF', fontSize: '0.85rem' }
-                }}
-              />
-              <TextField
-                select
-                label="Operational Role"
-                fullWidth
-                required
-                size="small"
-                value={opRole}
-                onChange={(e) => setOpRole(e.target.value as UserRole)}
-                sx={{
-                  '& .MuiOutlinedInput-root': {
-                    bgcolor: '#060911',
-                    borderRadius: 2,
-                    '& fieldset': { borderColor: 'rgba(255, 255, 255, 0.08)' },
-                    '&:hover fieldset': { borderColor: 'rgba(6, 182, 212, 0.4)' },
-                    '&.Mui-focused fieldset': { borderColor: '#06B6D4' },
-                  },
-                  '& .MuiInputLabel-root': { color: '#94A3B8' },
-                  '& .MuiInputBase-input': { color: '#FFFFFF', fontSize: '0.85rem' }
-                }}
-              >
-                <MenuItem value="SUPER_ADMIN">SUPER_ADMIN (Full System & Ledger Authority)</MenuItem>
-                <MenuItem value="ADMIN">ADMIN (Case & User Administration)</MenuItem>
-                <MenuItem value="INVESTIGATOR">INVESTIGATOR (Evidence Intake, Custody & Analysis)</MenuItem>
-                <MenuItem value="REVIEWER">REVIEWER (Judicial / Audit Verification & Read-Only)</MenuItem>
-              </TextField>
-            </Stack>
-
-            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-              <TextField
-                label="Department / Forensic Unit"
-                placeholder="Enter agency or laboratory division"
-                fullWidth
-                required
-                size="small"
-                value={opDepartment}
-                onChange={(e) => setOpDepartment(e.target.value)}
-                sx={{
-                  '& .MuiOutlinedInput-root': {
-                    bgcolor: '#060911',
-                    borderRadius: 2,
-                    '& fieldset': { borderColor: 'rgba(255, 255, 255, 0.08)' },
-                    '&:hover fieldset': { borderColor: 'rgba(6, 182, 212, 0.4)' },
-                    '&.Mui-focused fieldset': { borderColor: '#06B6D4' },
-                  },
-                  '& .MuiInputLabel-root': { color: '#94A3B8' },
-                  '& .MuiInputBase-input': { color: '#FFFFFF', fontSize: '0.85rem' }
-                }}
-              />
-              <TextField
-                label="Official Email Address"
-                placeholder="Enter official email"
-                type="email"
-                fullWidth
-                required
-                size="small"
-                value={opEmail}
-                onChange={(e) => setOpEmail(e.target.value)}
-                sx={{
-                  '& .MuiOutlinedInput-root': {
-                    bgcolor: '#060911',
-                    borderRadius: 2,
-                    '& fieldset': { borderColor: 'rgba(255, 255, 255, 0.08)' },
-                    '&:hover fieldset': { borderColor: 'rgba(6, 182, 212, 0.4)' },
-                    '&.Mui-focused fieldset': { borderColor: '#06B6D4' },
-                  },
-                  '& .MuiInputLabel-root': { color: '#94A3B8' },
-                  '& .MuiInputBase-input': { color: '#FFFFFF', fontSize: '0.85rem' }
-                }}
-              />
-            </Stack>
-          </Stack>
-        </DialogContent>
-
-        <DialogActions
-          sx={{
-            px: 3,
-            py: 2.2,
-            borderTop: '1px solid rgba(255, 255, 255, 0.06)',
-            bgcolor: 'rgba(6, 9, 17, 0.6)',
-          }}
-        >
-          <Button
-            variant="contained"
-            fullWidth
-            size="large"
-            startIcon={<UserCheck size={18} />}
-            onClick={handleProvisionOperator}
-            sx={{
-              bgcolor: '#2563EB',
-              color: '#FFFFFF',
-              fontWeight: 600,
-              py: 1.2,
-              borderRadius: 2,
-              textTransform: 'none',
-              fontSize: '0.88rem',
-              boxShadow: 'none',
-              '&:hover': {
-                bgcolor: '#1D4ED8',
-                boxShadow: 'none',
-              },
-            }}
-          >
-            Initialize Forensic Session
-          </Button>
-        </DialogActions>
-      </Dialog>
     </div>
   );
 };

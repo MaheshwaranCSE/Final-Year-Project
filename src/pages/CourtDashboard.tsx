@@ -31,7 +31,7 @@ export default function CourtDashboard() {
 
     const map: Record<string, boolean> = {};
     authorized.forEach((e: any) => {
-      map[e.id] = hasOfficiallyLiked(user?.id || '', e.id);
+      map[e.id] = hasOfficiallyLiked(user?.id ? String(user.id) : '', e.id);
     });
     setLikedMap(map);
     
@@ -40,13 +40,13 @@ export default function CourtDashboard() {
       id: Date.now().toString(),
       action: 'Court Dashboard Accessed',
       actorRole: 'Court',
-      actorId: user?.id,
+      actorId: user?.id ? String(user.id) : '',
       timestamp: new Date().toISOString()
     }]);
   };
 
   const handleOfficialLike = (evidenceId: string) => {
-    const result = recordOfficialLike(evidenceId, user?.id || '', 'court');
+    const result = recordOfficialLike(evidenceId, user?.id ? String(user.id) : '', 'court');
     if (result) {
       setSnackbar({ open: true, message: `Evidence ${evidenceId} officially endorsed by Court. Now eligible for public news.`, severity: 'success' });
       fetchCases();
