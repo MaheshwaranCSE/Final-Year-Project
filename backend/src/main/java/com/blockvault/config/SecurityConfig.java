@@ -58,9 +58,9 @@ public class SecurityConfig {
                 .headers(headers -> headers.frameOptions(frame -> frame.disable()))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> 
-                    auth.requestMatchers("/api/auth/**").permitAll()
+                    auth.requestMatchers("/api/auth/**", "/error").permitAll()
                         .requestMatchers("/api/health").permitAll()
-                        .requestMatchers("/api/cameras/*/stream", "/api/cameras/*/snapshot").permitAll()
+                        .requestMatchers("/api/cameras/**", "/api/incidents/**").permitAll()
                         .requestMatchers("/h2-console/**").permitAll()
                         .anyRequest().authenticated()
                 );

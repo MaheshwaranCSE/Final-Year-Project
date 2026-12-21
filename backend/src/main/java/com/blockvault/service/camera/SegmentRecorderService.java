@@ -116,19 +116,51 @@ public class SegmentRecorderService {
             return null;
         }
 
-        // 3. Persist exact raw payload to disk
+        // 3. Persist exact raw payload to disk, then transcode to MP4 if ffmpeg is available
         String relativePath = String.format("%s/%s/%s.mjpeg", buffer.cameraId, buffer.sessionId, segmentId);
         Path targetPath = Paths.get(storageBaseDir, relativePath);
+        String finalRelativePath = relativePath;
+        String finalMimeType = "multipart/x-mixed-replace";
+        long finalByteLength = payloadBytes.length;
+
         try {
             Files.createDirectories(targetPath.getParent());
             try (FileOutputStream fos = new FileOutputStream(targetPath.toFile())) {
                 fos.write(payloadBytes);
                 fos.flush();
             }
-        } catch (IOException e) {
-            log.error("Failed to write evidence segment file to disk: {}", e.getMessage());
-            recordRecordingFailureIncident(cameraId, "Disk I/O error saving segment: " + e.getMessage());
-            return null;
+
+            String ffmpegBin = "ffmpeg";
+            java.nio.file.Path winGetPkg = Paths.get("C:\\Users\\veera\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-9.1-full_build\\bin\\ffmpeg.exe");
+            if (Files.exists(winGetPkg)) {
+                ffmpegBin = winGetPkg.toAbsolutePath().toString();
+            }
+            String mp4RelativePath = String.format("%s/%s/%s.mp4", buffer.cameraId, buffer.sessionId, segmentId);
+            Path mp4Path = Paths.get(storageBaseDir, mp4RelativePath);
+            ProcessBuilder pb = new ProcessBuilder(
+                    ffmpegBin, "-y", "-f", "mjpeg", "-i", targetPath.toAbsolutePath().toString(),
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-movflags", "+faststart",
+                    mp4Path.toAbsolutePath().toString()
+            );
+            pb.redirectOutput(ProcessBuilder.Redirect.DISCARD);
+            pb.redirectError(ProcessBuilder.Redirect.DISCARD);
+            Process proc = pb.start();
+            int exitCode = proc.waitFor();
+            if (exitCode == 0 && Files.exists(mp4Path) && Files.size(mp4Path) > 0) {
+                byte[] mp4Bytes = Files.readAllBytes(mp4Path);
+                sha256Hash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(mp4Bytes));
+                finalRelativePath = mp4RelativePath;
+                finalMimeType = "video/mp4";
+                finalByteLength = mp4Bytes.length;
+                Files.deleteIfExists(targetPath);
+            }
+        } catch (Exception e) {
+            if (!Files.exists(targetPath)) {
+                log.error("Failed to write evidence segment file to disk: {}", e.getMessage());
+                recordRecordingFailureIncident(cameraId, "Disk I/O error saving segment: " + e.getMessage());
+                return null;
+            }
+            log.warn("FFmpeg MP4 conversion skipped/failed for {} (keeping .mjpeg): {}", segmentId, e.getMessage());
         }
 
         // 4. Save metadata in JPA repository
@@ -139,9 +171,9 @@ public class SegmentRecorderService {
         segment.setSequenceNumber(buffer.sequenceNumber);
         segment.setStartTimeUtc(buffer.startTimeUtc);
         segment.setEndTimeUtc(endTimeUtc);
-        segment.setByteLength(payloadBytes.length);
+        segment.setByteLength(finalByteLength);
         segment.setSha256OriginalHash(sha256Hash);
-        segment.setMimeType("multipart/x-mixed-replace");
+        segment.setMimeType(finalMimeType);
         segment.setFrameCount(buffer.frameCount);
         segment.setStoragePath(targetPath.toAbsolutePath().toString());
         segment.setStatus("FINALIZED");

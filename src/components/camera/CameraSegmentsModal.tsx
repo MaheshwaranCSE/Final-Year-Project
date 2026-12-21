@@ -26,6 +26,7 @@ export const CameraSegmentsModal: React.FC<CameraSegmentsModalProps> = ({ camera
   const [segments, setSegments] = useState<EvidenceSegmentDto[]>([]);
   const [loading, setLoading] = useState(false);
   const [copiedHash, setCopiedHash] = useState<string | null>(null);
+  const [playingSegmentId, setPlayingSegmentId] = useState<string | null>(null);
 
   useEffect(() => {
     if (camera) {
@@ -156,8 +157,29 @@ export const CameraSegmentsModal: React.FC<CameraSegmentsModalProps> = ({ camera
                       <span className="text-zinc-500">
                         {new Date(seg.startTimeUtc).toLocaleTimeString()}
                       </span>
+                      <button
+                        onClick={() =>
+                          setPlayingSegmentId(
+                            playingSegmentId === seg.segmentId ? null : seg.segmentId
+                          )
+                        }
+                        className="px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 hover:bg-cyan-500/25 transition"
+                      >
+                        {playingSegmentId === seg.segmentId ? 'Hide Video' : 'Play Video'}
+                      </button>
                     </div>
                   </div>
+
+                  {playingSegmentId === seg.segmentId && (
+                    <div className="rounded-lg overflow-hidden border border-white/[0.08] bg-black">
+                      <video
+                        controls
+                        autoPlay
+                        className="w-full max-h-64"
+                        src={`http://localhost:8080/api/cameras/${camera.cameraId}/segments/${seg.segmentId}/video`}
+                      />
+                    </div>
+                  )}
 
                   {/* SHA-256 Hash Display */}
                   <div className="p-2 rounded-lg bg-[#060911] border border-white/[0.04] flex items-center justify-between gap-2">
