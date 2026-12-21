@@ -75,6 +75,7 @@ public class CameraAcquisitionManager {
         log.info("Shutting down all active camera sources...");
         for (CameraSource source : activeSources.values()) {
             try {
+                segmentRecorder.finalizeSegment(source.getCameraId());
                 source.stopAcquisition();
             } catch (Exception ignored) {}
         }
@@ -100,6 +101,7 @@ public class CameraAcquisitionManager {
     }
 
     public synchronized void removeCamera(String cameraId) {
+        stopRecording(cameraId);
         CameraSource source = activeSources.remove(cameraId);
         if (source != null) {
             source.stopAcquisition();
@@ -173,6 +175,10 @@ public class CameraAcquisitionManager {
 
         if (config.isEnabled()) {
             source.startAcquisition();
+            String autoSessionId = (config.getActiveSessionId() != null && !config.getActiveSessionId().isBlank())
+                    ? config.getActiveSessionId()
+                    : "SESS-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+            startRecording(config.getCameraId(), autoSessionId);
         }
 
         return source;

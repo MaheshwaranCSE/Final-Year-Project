@@ -4,7 +4,7 @@
 ================================================================================
 Tagline: Secure Evidence. Verified Integrity. Complete Chain of Custody.
 Standards: ISO/IEC 27037:2012 | NIST SP 800-86 | FIPS 180-4 | NIST SP 800-38D | FRE 901/902
-Version: 2.0.0 (High-Performance Modern Enterprise Forensic Architecture)
+Version: 2.1.0 (Pixel-Level Signal Forensics, Live Camera Acquisition & Dark Obsidian UI)
 ================================================================================
 
 1. INTRODUCTION & OVERVIEW
@@ -23,10 +23,11 @@ Key Distinctions:
   profile or click "Load Demo Environment" to explore verified forensic records.
 - 100% REAL CRYPTOGRAPHY: Hardware-accelerated Web Crypto API native SHA-256
   digesting and AES-256-GCM envelope encryption. Zero simulated hashes or mock delays.
-- FORENSIC SIGNAL LAB & AI AUTHENTICITY: Client-side mathematical Shannon byte
-  entropy (0-8 bits/byte), magic-byte header verification, C2PA/JUMBF provenance tags,
-  HTML5 Canvas pixel variance, video frame Mean Absolute Difference (MAD) tracking,
-  and Web Audio API PCM waveform decoding (ZCR, RMS energy).
+- FORENSIC SIGNAL LAB & AI AUTHENTICITY: Zero-filename-heuristic mathematical
+  Shannon byte entropy (0-8 bits/byte), magic-byte header verification,
+  C2PA/JUMBF provenance tags, HTML5 Canvas spatial noise residuals & 2D 8x8 DCT
+  spectra (pixelForensics.ts), video frame Mean Absolute Difference (MAD),
+  and Web Audio API PCM waveform decoding (ZCR, RMS, spectral flux, crest factor).
 - ISOLATED DERIVATIVE & TAMPER SIMULATION WORKBENCH: Executes controlled mutations
   (bit-flips, metadata alteration, payload substitution) on isolated in-memory test
   copies while guaranteeing the original vault evidence remains 100% immutable.
@@ -148,13 +149,22 @@ Core UI/UX Design Principles:
     - Cryptographic engine specifications, validator endpoints, and
       evidence vault database management.
 
+12. LIVE CAMERA ACQUISITION & INCIDENT MONITORING (`CameraMonitorPage`)
+    - SSRF-validated MJPEG live camera proxy (`SsrfValidator`) with HMAC-signed
+      time-bounded stream tokens (`StreamTokenService`).
+    - Automated segment recording (`SegmentRecorderService`) into `./data/camera-evidence`.
+    - Obstruction, frozen-feed, offline, and missing-frame heuristics
+      (`ObstructionHeuristicsService`), consent tracking (`ConsentRecordEntity`),
+      and optional AWS SQS/SNS incident alerting with graceful local fallback.
+
 
 4. CORE ALGORITHMIC IMPLEMENTATIONS
 --------------------------------------------------------------------------------
 1. SHA-256 DUAL-STAGE EVIDENCE HASHING ALGORITHM
    - Stage 1: Computes H_orig = SHA-256(RawBytes) on untouched payload.
-   - Stage 2: Computes AES-256-GCM ciphertext, generates 16-char SHA-256 key
-     fingerprint (KEY-FPR-...), and commits transaction to the PoA block.
+   - Stage 2: Computes AES-256-GCM ciphertext (12-byte IV, 256-bit ephemeral key),
+     generates 8-char (32-bit) SHA-256 key fingerprint (KEY-FPR-XXXXXXXX), and
+     commits transaction to the PoA block.
    - Location: `src/services/cryptoService.ts` & `src/stores/useForensicStore.ts`
 
 2. PROOF-OF-AUTHORITY CONSENSUS & BLOCK COMMIT PROTOCOL
@@ -196,18 +206,20 @@ Cryptography & Signal Diagnostics:
   - Web Audio API (AudioContext PCM Sample Decoding)
 
 Backend:
-  - Spring Boot 3
-  - Java 21 LTS
-  - Spring Security with JWT Authentication
-  - H2 In-Memory Database (/h2-console) & SQL Server Ready
+  - Spring Boot 3.2.4 (34 Java files)
+  - Java 17+ / JDK 27 compatible (Maven 3.9.16 + Lombok 1.18.48)
+  - Spring Security with JWT Authentication (jjwt 0.12.5)
+  - H2 File-Based Database (./data/blockvaultdb, /h2-console) & SQL Server Ready
+  - Live Camera Proxy, SSRF Validator, Segment Recorder & Obstruction Heuristics
+  - AWS SDK v2 (SQS / SNS) Incident Alerting (graceful fallback when unconfigured)
   - Port: 8080
 
 
 6. INSTALLATION & RUNNING
 --------------------------------------------------------------------------------
 Prerequisites:
-  - Node.js >= 18.x (Node 20+ recommended)
-  - Java JDK 21 (for Spring Boot backend API)
+  - Node.js >= 18.x (verified on Node v24.21.0)
+  - Java JDK 17+ (verified on JDK 27 with Lombok 1.18.48) & Maven 3.9+
   - PowerShell (on Windows)
 
 Starting the Backend Server:
@@ -218,10 +230,10 @@ Starting the Backend Server:
 
 Starting the Frontend Development Server:
   Command: npm run dev -- --host 127.0.0.1
-  URL:     http://localhost:3000
+  URL:     http://127.0.0.1:3000
 
 Testing & Quality Verification:
-  - Run Unit Test Suite:   npm test -- --run   (76/76 tests passing, 100%)
+  - Run Unit Test Suite:   npm test -- --run   (86/86 tests passing across 5 suites in 1.75s)
   - TypeScript Validation: npx tsc --noEmit    (0 errors, clean build)
   - Production Bundle:     npm run build       (compiled to dist/)
 
@@ -235,6 +247,8 @@ Testing & Quality Verification:
     * Rule 901: Authenticating or Identifying Evidence.
     * Rule 902(13)/(14): Certified Records Generated by an Electronic Process /
       Certified Data Copied from an Electronic Device.
+- Bharatiya Sakshya Adhiniyam (BSA), 2023: Indian electronic-evidence
+  admissibility provisions (Sections 61-63).
 - Disclaimer: Technical verification provides mathematical proof of bit-level
   integrity. Legal admissibility remains subject to jurisdictional rules
   and judicial evaluation.

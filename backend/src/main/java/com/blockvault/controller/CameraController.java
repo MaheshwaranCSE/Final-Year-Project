@@ -337,6 +337,88 @@ public class CameraController {
         return ResponseEntity.ok(segments);
     }
 
+    @GetMapping("/{cameraId}/segments/{segmentId}/video")
+    public ResponseEntity<org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody> streamSegmentVideo(
+            @PathVariable String cameraId,
+            @PathVariable String segmentId,
+            @RequestHeader(value = org.springframework.http.HttpHeaders.RANGE, required = false) String rangeHeader)
+            throws java.io.IOException {
+        Optional<EvidenceSegmentEntity> opt = segmentRepo.findByCameraIdOrderByStartTimeUtcDesc(cameraId)
+                .stream()
+                .filter(s -> segmentId.equals(s.getSegmentId()))
+                .findFirst();
+        if (opt.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        EvidenceSegmentEntity seg = opt.get();
+        java.nio.file.Path rawPath = java.nio.file.Paths.get(seg.getStoragePath());
+        java.nio.file.Path filePath = rawPath.isAbsolute()
+                ? rawPath
+                : java.nio.file.Paths.get("./data/camera-evidence", seg.getStoragePath());
+        if (!java.nio.file.Files.exists(filePath) && filePath.toString().endsWith(".mjpeg")) {
+            java.nio.file.Path mp4Fallback = java.nio.file.Paths.get(filePath.toString().replace(".mjpeg", ".mp4"));
+            if (java.nio.file.Files.exists(mp4Fallback)) {
+                filePath = mp4Fallback;
+            }
+        }
+        if (!java.nio.file.Files.exists(filePath)) {
+            return ResponseEntity.notFound().build();
+        }
+        final java.nio.file.Path finalPath = filePath;
+        long fileSize = java.nio.file.Files.size(finalPath);
+        String mime = finalPath.toString().endsWith(".mp4") ? "video/mp4" : "application/octet-stream";
+
+        long start = 0;
+        long end = fileSize - 1;
+        boolean isPartial = false;
+
+        if (rangeHeader != null && rangeHeader.startsWith("bytes=")) {
+            isPartial = true;
+            String[] parts = rangeHeader.substring("bytes=".length()).split("-");
+            if (!parts[0].isEmpty()) {
+                start = Long.parseLong(parts[0]);
+            }
+            if (parts.length > 1 && !parts[1].isEmpty()) {
+                end = Long.parseLong(parts[1]);
+            }
+            if (end >= fileSize) {
+                end = fileSize - 1;
+            }
+            if (start > end || start >= fileSize) {
+                return ResponseEntity.status(org.springframework.http.HttpStatus.REQUESTED_RANGE_NOT_SATISFIABLE)
+                        .header(org.springframework.http.HttpHeaders.CONTENT_RANGE, "bytes */" + fileSize)
+                        .build();
+            }
+        }
+
+        final long rangeStart = start;
+        final long contentLength = end - start + 1;
+        org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody body = out -> {
+            try (java.io.InputStream in = java.nio.file.Files.newInputStream(finalPath)) {
+                in.skipNBytes(rangeStart);
+                byte[] buffer = new byte[8192];
+                long remaining = contentLength;
+                while (remaining > 0) {
+                    int read = in.read(buffer, 0, (int) Math.min(buffer.length, remaining));
+                    if (read == -1) break;
+                    out.write(buffer, 0, read);
+                    remaining -= read;
+                }
+            }
+        };
+
+        ResponseEntity.BodyBuilder builder = isPartial
+                ? ResponseEntity.status(org.springframework.http.HttpStatus.PARTIAL_CONTENT)
+                        .header(org.springframework.http.HttpHeaders.CONTENT_RANGE, "bytes " + start + "-" + end + "/" + fileSize)
+                : ResponseEntity.ok();
+
+        return builder
+                .header(org.springframework.http.HttpHeaders.CONTENT_TYPE, mime)
+                .header(org.springframework.http.HttpHeaders.ACCEPT_RANGES, "bytes")
+                .header(org.springframework.http.HttpHeaders.CONTENT_LENGTH, String.valueOf(contentLength))
+                .body(body);
+    }
+
     private void probeAuxiliaryEndpoints(URL baseUrl, String user, String pass, Map<String, Boolean> endpoints) {
         String[] paths = {"/video", "/shot.jpg", "/status.json"};
         for (String path : paths) {
