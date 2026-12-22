@@ -10,6 +10,7 @@ import { useForensicStore } from '../../stores/useForensicStore';
 import { useAuth } from '../../contexts/AuthContext';
 import { AlertOctagon, ArrowRight } from 'lucide-react';
 import { UserRole } from '../../types';
+import { IncidentAlertToast } from '../incidents/IncidentAlertToast';
 
 export const AppLayout: React.FC = () => {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -99,6 +100,7 @@ export const AppLayout: React.FC = () => {
           <Outlet />
         </main>
       </div>
+      <IncidentAlertToast />
     </div>
   );
 };

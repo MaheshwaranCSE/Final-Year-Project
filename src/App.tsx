@@ -17,6 +17,7 @@ const BlockchainPage = lazy(() => import('./pages/BlockchainPage'));
 const AIAnalysisPage = lazy(() => import('./pages/AIAnalysisPage'));
 const IntegrityMonitorPage = lazy(() => import('./pages/IntegrityMonitorPage'));
 const CameraMonitorPage = lazy(() => import('./pages/CameraMonitorPage'));
+const IncidentsPage = lazy(() => import('./pages/IncidentsPage'));
 const AuditLogsPage = lazy(() => import('./pages/AuditLogsPage'));
 const ReportsPage = lazy(() => import('./pages/ReportsPage'));
 const UsersPage = lazy(() => import('./pages/UsersPage'));
@@ -91,6 +92,7 @@ export default function App() {
               <Route path="/signals" element={<Navigate to="/ai-analysis" replace />} />
               <Route path="/integrity" element={<ProtectedRoute requiredPermission="integrity:run"><IntegrityMonitorPage /></ProtectedRoute>} />
               <Route path="/cameras" element={<ProtectedRoute requiredPermission="camera:view"><CameraMonitorPage /></ProtectedRoute>} />
+              <Route path="/incidents" element={<ProtectedRoute requiredPermission="camera:view"><IncidentsPage /></ProtectedRoute>} />
               <Route path="/audit" element={<ProtectedRoute requiredPermission="audit:read"><AuditLogsPage /></ProtectedRoute>} />
               <Route path="/reports" element={<ProtectedRoute requiredPermission="dossier:export"><ReportsPage /></ProtectedRoute>} />
               <Route path="/users" element={<ProtectedRoute requiredPermission="iam:users:read"><UsersPage /></ProtectedRoute>} />

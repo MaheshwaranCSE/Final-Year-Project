@@ -63,6 +63,8 @@ public class SecurityConfig {
                     auth.requestMatchers("/api/auth/**", "/error").permitAll()
                         .requestMatchers("/api/health").permitAll()
                         .requestMatchers("/api/cameras/**", "/api/incidents/**").permitAll()
+                        .requestMatchers("/api/internal/ai/**").permitAll() // Protected by X-Service-Token in AiInternalController
+                        .requestMatchers("/api/ai-incidents/events/stream", "/api/ai-incidents/*/snapshot", "/api/ai-incidents/*/clip").permitAll() // Protected by HMAC token
                         .requestMatchers("/h2-console/**").permitAll()
                         .anyRequest().authenticated()
                 );

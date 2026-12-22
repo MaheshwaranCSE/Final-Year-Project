@@ -14,6 +14,7 @@ import {
   Shield,
   Server,
   Video,
+  ShieldAlert,
   X,
   LucideIcon,
 } from 'lucide-react';
@@ -73,6 +74,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ open, onClose }) => {
           alert: tamperedCount > 0 ? `${tamperedCount}` : undefined,
         },
         { label: 'Camera Monitor', path: '/cameras', icon: Video, badge: 'LIVE', permission: 'camera:view' },
+        { label: 'AI Incidents', path: '/incidents', icon: ShieldAlert, permission: 'camera:view' },
       ],
     },
     {
